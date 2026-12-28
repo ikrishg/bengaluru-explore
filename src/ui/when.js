@@ -28,7 +28,7 @@ export const cityTime = () => {
   return momentOf(trip.day, trip.dep - planner.leadSeconds(tripEnds()[0]) + (Date.now() - when.set) / 1000);
 };
 export const syncClock = () => {
-  if (!scene || state.ride) return;
+  if (!scene || state.ride || state.aboard) return;
   if (!state.when) return scene.setLive();
   const { day, t: time } = cityTime();
   scene.setTime(day, time);

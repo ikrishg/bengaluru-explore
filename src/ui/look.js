@@ -352,6 +352,6 @@ export const refit = (ms) => {
   else if (view == 'stations') lookLine(ms);
   else if (view == 'future') lookAtCity(ms);
   else if (view == 'line') lookFutureLine(state.futureIndex, ms);
-  else if (view == 'station' && exitKey === null) lookStation(state.stationIndex, ms);
+  else if ((view == 'station' || view == 'street') && exitKey === null) lookStation(state.stationIndex, ms);
   else if (view == 'home' && !scene.following) lookAtCity(ms);
 };

@@ -2,11 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Bengaluru metro in 3D</title>
+    <title>Bengaluru explore</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta
       name="description"
-      content="Plan a trip on Bengaluru's metro, from door to door and with the right exit, and watch the trains move through a 3D city."
+      content="Walk a 3D Bengaluru: discover places, take a vehicle from the street, ride the metro and plan a trip."
     />
     <meta name="theme-color" content="#dfe6e4" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
@@ -14,7 +14,7 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Metro 3D" />
+    <meta name="apple-mobile-web-app-title" content="Bengaluru" />
     <link rel="stylesheet" href="/src/styles/app.css" />
   </head>
   <body>
@@ -26,12 +26,13 @@
     ></canvas>
     <div id="labels" aria-hidden="true"></div>
 
-    <main id="panel" class="card" data-view="home">
+    <main id="panel" class="card" data-view="explore">
       <button id="grip" aria-label="Show more" aria-expanded="false"></button>
       <nav id="tabs" data-label="Sections" aria-label="Sections">
-        <button data-tab="trip" aria-current="page"><span data-text="Plan a trip">Plan a trip</span></button>
+        <button data-tab="explore" aria-current="page"><span data-text="Explore">Explore</span></button>
+        <button data-tab="discover"><span data-text="Discover">Discover</span></button>
         <button data-tab="stations"><span data-text="Stations">Stations</span></button>
-        <button data-tab="future"><span data-text="Future lines">Future lines</span></button>
+        <button data-tab="trip"><span data-text="Plan a trip">Plan a trip</span></button>
       </nav>
       <section id="quick-start" hidden></section>
       <section id="form">
@@ -92,7 +93,7 @@
         data-label="See the city"
         aria-label="See the city"
       >
-        <span data-text="Explore">Explore</span>
+        <span data-text="Views">Views</span>
       </button>
       <button
         id="time-button"
@@ -127,11 +128,9 @@
     <div id="loading" class="card" role="status"><span data-text="Loading the 3D city…">Loading the 3D city…</span></div>
     <div id="camera-bar" class="card" role="status" hidden></div>
     <div id="stick" data-label="Stick to move, drag to look" hidden><i></i></div>
-    <div id="lift" hidden>
-      <button class="card" data-lift="1" data-label="Up"></button>
-      <button class="card" data-lift="-1" data-label="Down"></button>
-    </div>
+    <div id="prompts" role="group" hidden></div>
     <div id="toast" class="card" role="status"></div>
+    <section id="spawn" hidden></section>
     <div id="credits">
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
       <button data-action="about" data-label="About this app">i</button>

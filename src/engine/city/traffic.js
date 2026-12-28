@@ -4,6 +4,7 @@ import { IS_SOUTH_ASIA, LEFT } from '../../core/country.js';
 import { ORDER } from '../measures.js';
 import { clamp, seededRandom } from '../math.js';
 import { join } from '../vehicles/parts.js';
+import { REACH, awayFrom, nearestVehicle, parkAt, takeFrom } from '../../game/steal.js';
 import { makePerson } from '../vehicles/people.js';
 import { BOARDS, makeSheets } from '../vehicles/sheets.js';
 import { makeSignals } from './signals.js';
@@ -374,6 +375,8 @@ export function makeTraffic(world, squares, { parked = [], street: furniture = {
     }
     return one.isInTheWay;
   };
+  // one that a player left is always there: the others only where there is traffic, and room for them
+  const isThere = (one) => one.isLeft || (quality.cars > 0 && !isInTheWay(one));
   const matrix = new THREE.Matrix4(),
     turned = new THREE.Quaternion(),
     place = new THREE.Vector3(),
@@ -405,6 +408,7 @@ export function makeTraffic(world, squares, { parked = [], street: furniture = {
     }
   };
   let lastId = 0;
+  let walker = null; // the player on foot: { x, z }. Who is within reach of them stops, so they can get in
   // how fast it may go: not into the one ahead, not over a red light, and a bus lets people in
   const safeSpeed = (vehicle, dt) => {
     const { street, direction, along, type, leader, speed } = vehicle,
@@ -413,6 +417,7 @@ export function makeTraffic(world, squares, { parked = [], street: furniture = {
     let fastest = speed;
     if (leader) fastest = Math.min(fastest, upTo(leader.along - leader.type.long / 2 - nose - 2));
     if (vehicle.isWatched) return Math.max(fastest, 0);
+    if (walker && vehicle.place && awayFrom({ ...vehicle.place, long: type.long }, walker.x, walker.z) < REACH) return 0;
     for (const { along: at, forwards, phase } of street.signals ?? []) {
       if (forwards != direction) continue;
       const left = (direction > 0 ? at : street.length - at) - nose;
@@ -487,9 +492,9 @@ export function makeTraffic(world, squares, { parked = [], street: furniture = {
     findLeaders();
     move(vehicles, dt, reach * 1.3 + 40, streets, false);
     move(walkers, dt, WALKERS_AROUND + 90, walks, true);
-    if (isLow && quality.cars)
+    if (isLow)
       for (const vehicle of standing)
-        if (Math.hypot(vehicle.x - focus.x, vehicle.z - focus.z) < reach && !isInTheWay(vehicle)) put(vehicle);
+        if (Math.hypot(vehicle.x - focus.x, vehicle.z - focus.z) < reach && isThere(vehicle)) put(vehicle);
     if (isLow && height < WALKERS_FROM) waiting.forEach((one) => put(one));
     signals.draw();
     busStops.draw();
@@ -514,6 +519,35 @@ export function makeTraffic(world, squares, { parked = [], street: furniture = {
       return best;
     },
     signals,
+    /** The nearest vehicle that can be taken, moving or standing, or null */
+    vehicleNear(x, z, metres) {
+      if (!isComplete) return null;
+      const isClose = (one) => Math.abs(one.x - x) < 20 && Math.abs(one.z - z) < 20,
+        moving = vehicles.filter(({ place: at }) => at && isClose(at)).map((one) => ({ one, at: one.place })),
+        parked = standing
+          .filter((one) => isClose(one) && one.type && !(one.y > 1) && isThere(one))
+          .map((one) => ({ one, at: one }));
+      const candidates = [...moving, ...parked].map(({ one, at: { x, z, dirX, dirZ } }) => ({
+        ...{ one, x, z, dirX, dirZ },
+        role: one.type.role,
+        long: one.type.long,
+      }));
+      return nearestVehicle(candidates, x, z, metres)?.one ?? null;
+    },
+    /** Takes one that vehicleNear gave: it is out of the traffic. Returns the one to drive, or null */
+    take(vehicle) {
+      const guest = takeFrom(vehicle, vehicles, standing);
+      if (guest) guests.add(guest);
+      return guest;
+    },
+    /** Parks a driven one where it is */
+    leave(guest) {
+      if (guests.delete(guest)) parkAt(guest, standing);
+    },
+    /** Where the player walks, { x, z }, or null. Vehicles within reach stop for them */
+    yieldTo(place) {
+      walker = place;
+    },
     ...(import.meta.env.DEV && { types, guests, vehicles, busStops }),
     /** A vehicle to follow, by its role: it stays near. The one closest to a place, or a new one there */
     watch(role, x, z) {

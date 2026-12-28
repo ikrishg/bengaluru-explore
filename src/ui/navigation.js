@@ -7,6 +7,7 @@ import { showView } from './view.js';
 import { drawRide, endRide } from './ride.js';
 import { setEnd } from './search.js';
 import { getLevel, setLevel } from './sheet.js';
+import { enterGame } from './play.js';
 import { exitTags, lookAtCity, lookExit, lookFutureLine, lookLine, lookStation, lookStep, lookTrip, lookWalk } from './look.js';
 
 export const goHome = () => {
@@ -30,7 +31,7 @@ export const openTab = (tab) => {
   if (state.ride) endRide(true);
   scene?.unfollow();
   state.stationIndex = state.train = null;
-  if (tab == 'future') openFutureLines(state.futureYear);
+  if (tab == 'explore' || tab == 'discover') showView(tab, true);
   else if (tab == 'stations') {
     state.query = '';
     showView('stations', true);
@@ -43,21 +44,19 @@ export const openTab = (tab) => {
 export const goBack = () => {
   const { view, previousView } = state;
   if (view == 'ride') return endRide();
+  if (view == 'street') return enterGame();
   scene?.unfollow();
   if (view == 'trip') return goHome();
   if (view == 'line') return openFutureLines(state.futureYear);
-  const target = view == 'station' || view == 'train' ? previousView : 'home';
+  const target = view == 'station' || view == 'train' ? previousView : 'explore';
   state.stationIndex = state.train = null;
   state.exitKey = null;
-  if (target == 'stations') showView('stations', true);
+  if (target == 'explore' || target == 'discover') openTab(target);
+  else if (target == 'stations') showView('stations', true);
   else if (target == 'future') openFutureLines(state.futureYear);
   else if (target == 'line') openFutureLine(state.futureIndex);
   else if (state.result) showView('trip', true);
-  else if (view == 'home') goHome();
-  else {
-    showView('home', true);
-    lookAtCity();
-  }
+  else goHome();
 };
 
 const rememberView = () => {

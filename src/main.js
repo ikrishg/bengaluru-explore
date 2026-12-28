@@ -4,15 +4,17 @@ import './styles/rupee.css';
 import { CITY } from './core/city.js';
 import { loadFirst, loadNames, loadScene, loadLater, dataUrl } from './core/data.js';
 import { makePlanner } from './metro/planner.js';
-import { network, planner, scene, state, stations, setData, setScene } from './state.js';
+import { planner, scene, state, setData, setScene } from './state.js';
 import { t, lang, LANGS, setLang, addNames, addStations } from './i18n/index.js';
 import { $, reducedMotion, remember, pause } from './ui/base.js';
+import { lookAtCity } from './ui/look.js';
 import { startApp } from './app.js';
 import { showToast, showView } from './ui/view.js';
 import { openFutureLine, openStation, openTrain } from './ui/navigation.js';
-import { followAnyTrain, loadFirstHouses, startAtTrain, tick } from './ui/live.js';
+import { loadFirstHouses, startAtCity, tick } from './ui/live.js';
 import { applyLanguage, nameMapLabels } from './ui/language.js';
 import { layout, raise, isCovered } from './ui/sheet.js';
+import { hideSpawn } from './ui/spawn.js';
 import { showTimePopup, syncClock } from './ui/when.js';
 import { showMe } from './ui/locate.js';
 import { findTrip } from './ui/trip.js';
@@ -32,7 +34,8 @@ const preferredLanguage = () => {
 const askToRetry = () =>
   new Promise((resolve) => {
     const showProblem = (isVisible) => {
-      for (const id of ['tabs', 'form', 'loading']) $(id).hidden = isVisible || (id == 'tabs' && network && !stations.length);
+      for (const id of ['tabs', 'form', 'loading']) $(id).hidden = isVisible;
+      if (isVisible) hideSpawn();
     };
     const retry = () => {
       removeEventListener('online', retry);
@@ -71,8 +74,7 @@ setData(net, makePlanner(net, buses, lateData));
 addStations(planner.stations);
 await languageReady;
 document.title = CITY.title;
-$('tabs').querySelector('[data-tab=future]').hidden = !net.fut.length;
-$('tabs').hidden = !net.st.length;
+for (const tab of ['stations', 'trip']) $('tabs').querySelector(`[data-tab=${tab}]`).hidden = !net.st.length;
 applyLanguage();
 const introReady = playIntro().catch(endIntro); // the city does without it
 startApp();
@@ -103,7 +105,7 @@ const loadMapFonts = () => {
 };
 const onPick = (pick) => {
   showTimePopup(false);
-  if (state.view == 'ride' || !pick) return;
+  if (state.view == 'ride' || state.aboard || scene.pose || !pick) return;
   if (pick.station !== undefined) openStation(pick.station);
   else if (pick.future !== undefined) openFutureLine(pick.future);
   else if (pick.train) openTrain(pick.train);
@@ -139,7 +141,7 @@ const showCity = () => {
   setTimeout(() => ($('flat-map').style.display = 'none'), 1000);
 };
 const flyIntoCity = async (city, swingOut) => {
-  if (state.view != 'home') {
+  if (state.view != 'explore') {
     city.title.letGo();
     showView(state.view, true);
     return city.warm();
@@ -155,7 +157,7 @@ const flyIntoCity = async (city, swingOut) => {
   const { touched } = city,
     wait = (ms) => pause(reducedMotion ? 0 : ms);
   await Promise.all([wait(2400), Promise.race([city.warm(), wait(5000)])]);
-  if (state.view == 'home' && !city.following && city.touched == touched) followAnyTrain();
+  if (state.view == 'explore' && !city.pose && city.touched == touched) lookAtCity(1500);
 };
 
 async function startCity() {
@@ -166,7 +168,7 @@ async function startCity() {
   await introReady; // building the city holds the page up
   const city = await makeScene($('view'), $('labels'), { net, ...data, names }, planner, dataUrl);
   setScene(city);
-  if (isIntroOn() && state.view == 'home') loadFirstHouses();
+  if (isIntroOn() && state.view == 'explore') loadFirstHouses();
   await Promise.race([city.isLandThere, pause(6000)]);
   city.on.avoid = isCovered;
   city.on.pick = onPick;
@@ -176,7 +178,7 @@ async function startCity() {
   city.snapLight();
   await nameMapLabels();
   fonts.then(() => city.renameLabels()); // label widths change with the fonts
-  const swingOut = isIntroOn() && state.view == 'home' && (await startAtTrain());
+  const swingOut = isIntroOn() && state.view == 'explore' && startAtCity();
   if (isIntroOn()) prepareCity();
   await city.ready(SOON);
   city.start();
@@ -194,6 +196,7 @@ const stayFlat = (error) => {
   state.city = 'off';
   drawFlatMap(true);
   drawFlatRoute();
+  hideSpawn();
   $('loading').classList.add('gone');
   showToast(t('Showing the flat map: 3D isn’t available here'));
 };

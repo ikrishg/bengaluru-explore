@@ -1,5 +1,4 @@
 import { CITY, CITY_NAMES, CITY_TITLES, addressOf } from '../core/city.js';
-import { IS_SOUTH_ASIA } from '../core/country.js';
 import { scene, stations } from '../state.js';
 import { t, lang } from '../i18n/index.js';
 import { $, esc, morph } from './base.js';
@@ -8,12 +7,12 @@ import { layout } from './sheet.js';
 
 // the ways to see the city besides the map
 const WAYS = {
-  fly: { icon: icons.fly, name: () => t('Fly'), note: () => t('Anywhere, like a drone') },
   walk: { icon: icons.walk, name: () => t('Walk'), note: () => t('On the street, as you would') },
-  drive: { icon: icons.auto, name: () => (IS_SOUTH_ASIA ? t('Drive an auto') : t('Drive')), note: () => t('Take the wheel') },
   bus: { icon: icons.bus, name: () => t('Follow a bus'), note: () => t('Sit back and watch') },
   rickshaw: { icon: icons.outside, name: () => t('Follow an auto'), note: () => t('Through the small streets') },
 };
+// at the wheel of a vehicle that was taken from the street: not one to pick from the list
+const DRIVING = { icon: icons.auto, name: () => t('Drive') };
 const KEYS = {
   KeyW: ['ahead', 1],
   ArrowUp: ['ahead', 1],
@@ -23,22 +22,18 @@ const KEYS = {
   ArrowRight: ['right', 1],
   KeyA: ['right', -1],
   ArrowLeft: ['right', -1],
-  KeyE: ['up', 1],
-  Space: ['up', 1],
-  KeyQ: ['up', -1],
 };
 const REACH = 46, // pixels: how far the thumb moves the stick
   FAST_FROM = 0.92; // of that
 const hasTouch = matchMedia('(pointer:coarse)').matches;
 const held = new Set();
-let way = null, // one of WAYS
+let way = null, // one of WAYS, or 'drive'
   isOnTour = false;
 
 const inLanguage = (texts) => texts[lang] ?? texts.en;
 const hintNow = () => {
   if (way == 'bus' || way == 'rickshaw') return t('Drag to look around');
   if (hasTouch) return way == 'drive' ? t('Steer with the stick') : t('Stick to move, drag to look');
-  if (way == 'fly') return t('W A S D to fly, drag to look, E and Q for up and down, Shift is faster');
   return way == 'drive' ? t('W A S D or the arrows to drive, Shift is faster') : t('W A S D to walk, drag to look, Shift to run');
 };
 
@@ -93,21 +88,21 @@ const showWay = () => {
   document.body.dataset.camera = way ?? (isOnTour ? 'tour' : 'map');
   const canSteer = way && way != 'bus' && way != 'rickshaw';
   $('stick').hidden = !(hasTouch && canSteer);
-  $('lift').hidden = !(hasTouch && way == 'fly');
-  if (way)
+  if (way) {
+    const { icon, name } = way == 'drive' ? DRIVING : WAYS[way];
     drawBar(
-      `${WAYS[way].icon}<p><b>${WAYS[way].name()}</b><small id="camera-hint">${hintNow()}</small></p>` +
+      `${icon}<p><b>${name()}</b><small id="camera-hint">${hintNow()}</small></p>` +
         `<button class="chip" data-camera="map">${icons.x}<span>${t('Back to the map')}</span></button>`,
     );
-  else if (!isOnTour) drawBar('');
+  } else if (!isOnTour) drawBar('');
   layout();
 };
-/** wanted: one of WAYS, or 'map' */
-export const setCamera = (wanted) => {
+/** wanted: one of WAYS, 'drive', or 'map'. place: where, see engine/camera/free.js */
+export const setCamera = (wanted, place) => {
   showCameraPopup(false);
   if (!scene) return;
   release();
-  const isOn = scene.goFree(wanted == 'map' ? null : wanted);
+  const isOn = scene.goFree(wanted == 'map' ? null : wanted, place);
   way = isOn && wanted != 'map' ? wanted : null;
   if (!isOn) scene.goFree(null);
   if (wanted != 'map') scene.poke();
@@ -141,7 +136,7 @@ export const pickCamera = (wanted) => {
 const wishNow = () => {
   const wish = scene?.wish;
   if (!wish) return;
-  Object.assign(wish, { ahead: 0, right: 0, up: 0 });
+  Object.assign(wish, { ahead: 0, right: 0 });
   for (const code of held) {
     const [axis, amount] = KEYS[code];
     wish[axis] = Math.max(-1, Math.min(1, wish[axis] + amount));
@@ -193,20 +188,8 @@ const listenToStick = () => {
   stick.addEventListener('pointerup', end);
   stick.addEventListener('pointercancel', end);
 };
-const listenToLift = () => {
-  for (const button of $('lift').children) {
-    const set = (up) => (event) => {
-      event.preventDefault();
-      if (scene?.wish) scene.wish.up = up;
-    };
-    button.addEventListener('pointerdown', set(+button.dataset.lift));
-    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(type, set(0));
-  }
-};
 export const makeCameraControls = () => {
   $('camera-button').insertAdjacentHTML('afterbegin', icons.eye);
-  $('lift').children[0].innerHTML = icons.up;
-  $('lift').children[1].innerHTML = icons.down;
   $('camera-button').onclick = () => showCameraPopup($('camera-popup').hidden);
   addEventListener('keydown', onKeyDown);
   addEventListener('keyup', onKeyUp);
@@ -215,5 +198,4 @@ export const makeCameraControls = () => {
     wishNow();
   });
   listenToStick();
-  listenToLift();
 };

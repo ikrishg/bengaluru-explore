@@ -1,10 +1,11 @@
 import { CITY } from '../core/city.js';
 import { planner, state, stations } from '../state.js';
-import { t, stationName } from '../i18n/index.js';
+import { t, lang, stationName } from '../i18n/index.js';
 import { esc, isSmall } from './base.js';
 import { icons } from './icons.js';
 import { clock } from './format.js';
 import { cityTime, setWhen, whenText } from './when.js';
+import { foundText } from './discover.js';
 import { findTrip, placeEnd } from './trip.js';
 
 const { quickPicks: QUICK_PICKS, sample: SAMPLE } = CITY.metro,
@@ -45,33 +46,37 @@ export const compactHomeHtml = () =>
   `<div class="quick-row"><button class="chip" data-action="sample">${icons.play}${t('See a sample trip')}</button>` +
   `${noTrainsNow() ? '' : quickPicks()}</div>`;
 
-// a city without a metro has no trips to plan: there is the city itself
-const exploreHtml = () => {
-  const ways = [
-    ['fly', icons.fly, t('Fly')],
-    ['walk', icons.walk, t('Walk')],
-    ['drive', icons.auto, t('Drive')],
-  ];
+/** The first tab: into the streets, what has been found, and the tour */
+export const exploreHtml = () => {
+  const walk = state.vehicle
+    ? `<button class="btn" data-camera="walk">${icons.auto}<span>${t('Back to the wheel')}</span></button>`
+    : `<button class="btn" data-camera="walk">${icons.walk}<span>${t('Walk')}</span></button>`;
+  const tile = (attribute, icon, title, text) =>
+    `<button class="tile" ${attribute}><span class="letter-box">${icon}</span><span><b>${title}</b><small>${text}</small></span>${icons.chev}</button>`;
   return (
     `<div data-peek>${state.message ? `<p class="note" role="status">${esc(state.message)}</p>` : ''}` +
-    `<h2>${esc(t(CITY.title))}</h2><div class="chips">` +
-    ways.map(([id, icon, name]) => `<button class="chip" data-camera="${id}">${icon}${name}</button>`).join('') +
+    `<h2>${esc(t(CITY.title))}</h2><div class="buttons">${walk}` +
+    (CITY.spawns?.length ? `<button class="btn secondary" data-action="spawn">${t('Choose a start')}</button>` : '') +
     '</div></div>' +
+    tile('data-tab="discover"', icons.discover, t('Discover'), foundText()) +
     (CITY.sights.length
-      ? `<button class="tile" data-sight="0"><span class="letter-box">${icons.play}</span><span><b>${t('Take the tour')}</b>` +
-        `<small>${esc(
-          CITY.sights
-            .map(({ name }) => name.en)
-            .slice(0, 3)
-            .join(', '),
-        )}</small></span>${icons.chev}</button>`
+      ? tile(
+          'data-sight="0"',
+          icons.play,
+          t('Take the tour'),
+          esc(
+            CITY.sights
+              .map(({ name }) => name[lang] ?? name.en)
+              .slice(0, 3)
+              .join(', '),
+          ),
+        )
       : '') +
     aboutLink()
   );
 };
 export const homeHtml = () => {
-  if (!stations.length) return exploreHtml();
-  if (isCompactHome()) return aboutLink();
+  if (!stations.length || isCompactHome()) return aboutLink();
   return (
     notesHtml() +
     (noTrainsNow() ? '' : `<div class="chips">${quickPicks()}</div>`) +

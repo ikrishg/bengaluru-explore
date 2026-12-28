@@ -247,6 +247,14 @@ export async function makeScene(canvas, labelBox, data, planner, fileUrl) {
     get wish() {
       return rig.free?.wish;
     },
+    /** Where the player is in the streets, or null */
+    get pose() {
+      return rig.free?.pose ?? null;
+    },
+    /** One more person or vehicle in the streets, for a player elsewhere: see addGuest in engine/city/traffic.js */
+    addGuest: (role) => city.traffic.addGuest(role),
+    /** The streets and what is on them: see engine/city/traffic.js */
+    traffic: city.traffic,
     startTour: rig.startTour,
     skipTour: rig.skipTour,
     stopTour: rig.stopTour,

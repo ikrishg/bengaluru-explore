@@ -194,7 +194,8 @@
   }
 
   /* these have a Back button instead */
-  #panel:is(.typing, [data-view='trip'], [data-view='station'], [data-view='train'], [data-view='line']) #tabs {
+  #panel:is(.typing, [data-view='trip'], [data-view='station'], [data-view='street'], [data-view='train'], [data-view='line'])
+    #tabs {
     display: none;
   }
   #quick-start {
@@ -556,7 +557,7 @@
     inset: -1px 26% auto;
     border-radius: 0 0 3px 3px;
   }
-  #panel:is(.typing, [data-view='trip'], [data-view='station'], [data-view='train'], [data-view='line']) {
+  #panel:is(.typing, [data-view='trip'], [data-view='station'], [data-view='street'], [data-view='train'], [data-view='line']) {
     padding-bottom: env(safe-area-inset-bottom); /* no tabs here to keep clear of the edge */
   }
   #scroller {
