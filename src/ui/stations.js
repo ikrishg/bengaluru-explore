@@ -68,7 +68,7 @@ const nextTrains = (departures, time) => {
   if (soon.length == 1) return countdown(soon[0]);
   return t('{n} min', { n: soon.map((wait) => (wait < 45 ? t('now') : Math.max(1, Math.floor(wait / 60)))).join(', ') });
 };
-const directionHtml = ({ line, to, platform, departures, last, short }, time) => {
+const directionHtml = ({ line, dir, to, platform, departures, last, short }, time, canBoard) => {
   const shortTrips = short
     .filter((trip) => trip.departures[0] - time < SHORT_TRIP_SOON)
     .slice(0, 2)
@@ -80,7 +80,9 @@ const directionHtml = ({ line, to, platform, departures, last, short }, time) =>
   return (
     `<div class="board-row">${badge(line)}<b>${esc(stationName(to))}</b><b class="digits">${nextTrains(departures, time)}</b>` +
     `<small class="digits">${t('Platform {a}, last train {time}', { a: esc(platform), time: clock(last) })}</small>` +
-    `${shortTrips.join('')}</div>`
+    `${shortTrips.join('')}` +
+    (canBoard ? `<button class="btn" data-board="${line}:${dir}:${to.i}">${t('Board')}</button>` : '') +
+    '</div>'
   );
 };
 const noMoreTrains = (index, day) => {
@@ -99,16 +101,19 @@ const stationHead = (station) => {
       `<p class="quiet">${fullName}${isUnderground ? t('Underground') : t('Elevated')}</p>`,
   );
 };
-export const boardHtml = () => {
+/** fromStreet: with a button to get on each way, and without what only the planner needs */
+export const boardHtml = (fromStreet) => {
   const station = stations[state.stationIndex],
     { day, t: time } = cityTime(),
     directions = planner.directions(station.i, day, time);
   return (
     stationHead(station) +
-    `<div class="buttons" data-peek><button class="btn secondary" data-action="fromHere">${t('From here')}</button>` +
-    `<button class="btn" data-action="toHere">${t('To here')}</button></div>` +
-    `<div>${directions.map((direction) => directionHtml(direction, time)).join('') || noMoreTrains(station.i, day)}</div>` +
-    `<h3>${t('Exits')}</h3>${exitList(station)}`
+    (fromStreet
+      ? ''
+      : `<div class="buttons" data-peek><button class="btn secondary" data-action="fromHere">${t('From here')}</button>` +
+        `<button class="btn" data-action="toHere">${t('To here')}</button></div>`) +
+    `<div data-peek>${directions.map((direction) => directionHtml(direction, time, fromStreet)).join('') || noMoreTrains(station.i, day)}</div>` +
+    (fromStreet ? '' : `<h3>${t('Exits')}</h3>${exitList(station)}`)
   );
 };
 

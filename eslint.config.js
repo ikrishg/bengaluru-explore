@@ -18,6 +18,6 @@ export default [
       'no-restricted-globals': ['error', ...TRAPS.split(' ')],
     },
   },
-  { files: ['tests/**', 'tools/**', '*.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['tests/**', 'tools/**', 'server/**', 'netlify/**', '*.config.js'], languageOptions: { globals: globals.node } },
   { files: ['src/sw.js'], languageOptions: { globals: globals.serviceworker }, rules: { 'no-restricted-globals': 'off' } },
 ];

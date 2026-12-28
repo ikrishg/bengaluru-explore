@@ -37,9 +37,11 @@ import {
 import { lookAtCity, lookFutureLine, lookLine, lookTrip, markTripTrains, refit } from './ui/look.js';
 import { getLevel, layout, makeSheet, raise, setLevel } from './ui/sheet.js';
 import { whereAmI } from './ui/locate.js';
-import { makeCameraControls, pickCamera, showCameraPopup, switchMetro, startTour } from './ui/camera.js';
+import { makeCameraControls, pickCamera, setCamera, showCameraPopup, switchMetro, startTour } from './ui/camera.js';
 import { changeLanguage, showLanguages } from './ui/language.js';
 import { tick } from './ui/live.js';
+import { board, enterGame, getOff, leaveTrain, makePlay, play, startAt } from './ui/play.js';
+import { hideSpawn, showSpawn } from './ui/spawn.js';
 import { drawFlatMap, drawFlatRoute } from './ui/flat-map.js';
 
 const showAbout = () => {
@@ -99,6 +101,7 @@ const ACTIONS = {
 
   about: showAbout,
   metro: switchMetro,
+  spawn: () => showSpawn(),
   closeAbout: () => $('about').close(),
 };
 
@@ -151,7 +154,10 @@ const BUTTONS = {
     if (state.view == 'train') showView('train');
   },
   light: pickLight,
-  camera: pickCamera,
+  camera: (way) => (way == 'walk' ? enterGame() : pickCamera(way)),
+  spawn: startAt,
+  play,
+  board,
   sight: (index) => startTour(+index),
 };
 const onClick = ({ target }) => {
@@ -174,7 +180,7 @@ const onClick = ({ target }) => {
 const showAll = () => {
   const { view, futureIndex } = state;
   if (view == 'trip') return lookTrip(900);
-  if (!scene) return;
+  if (!scene || view == 'aboard') return;
   if (view == 'train') goBack();
   else if (view == 'stations') lookLine(1200);
   else if (view == 'line') lookFutureLine(futureIndex, 900);
@@ -243,7 +249,10 @@ const onEscape = ({ key }) => {
   if (key != 'Escape' || $('about').open) return;
   if (!$('time-popup').hidden) showTimePopup(false);
   else if (!$('language-popup').hidden) showLanguages(false);
-  else if (state.view != 'home') goBack();
+  else if (!$('spawn').hidden) {
+    if (state.place) hideSpawn();
+  } else if (state.view == 'aboard') getOff();
+  else if (state.view != 'explore') goBack();
 };
 
 let lastWidth = innerWidth;
@@ -261,9 +270,12 @@ const onResize = () => {
 };
 const onNewAddress = () => {
   if (state.ride) endRide(true);
+  leaveTrain();
+  setCamera('map');
+  hideSpawn();
   state.stationIndex = state.train = state.activeField = null;
   scene?.unfollow();
-  openFromAddress();
+  if (!openFromAddress()) showView('explore', true);
 };
 
 const BUTTON_ICONS = {
@@ -289,6 +301,7 @@ export function startApp() {
   document.addEventListener('keydown', onEscape);
   makeSearch();
   makeCameraControls();
+  makePlay();
   makeSheet();
   listenToFields();
   listenToMapButtons();
@@ -297,7 +310,11 @@ export function startApp() {
   new ResizeObserver(layout).observe($('panel'));
 
   drawFlatMap();
-  if (!openFromAddress()) showView('home', true);
+  // a link to a trip or to the stations goes there. Any other visit starts in the streets
+  if (!openFromAddress()) {
+    showView('explore', true);
+    showSpawn();
+  }
   if (isPhone() || innerHeight > innerWidth) drawFlatMap(); // the panel has its size now
   tick();
   setInterval(tick, 1000);

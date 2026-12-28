@@ -1,4 +1,4 @@
-# urbn3d
+# Bengaluru explore
 
 Bengaluru in 3D, in the browser: every house, street and tree from open map data, traffic, day and night, and a metro that runs.
 
@@ -16,16 +16,13 @@ Bengaluru in 3D, in the browser: every house, street and tree from open map data
 You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```bash
-git clone --depth 1 https://github.com/prabhat-gp/urbn3d.git
-cd urbn3d
+git clone --depth 1 https://github.com/ikrishg/bengaluru-explore.git
+cd bengaluru-explore
 npm install
 npm run dev
 ```
 
 Open http://127.0.0.1:5190.
-
-To play with others, run `npm run dev:room` in a second terminal, beside `npm run dev`. It is the room server, on port 5192
-(`ROOM_PORT` changes it); Vite passes `/api/room` on port 5190 on to it. Deployed on Netlify, `netlify/server/` is the room.
 
 ## Your city, made by your AI
 
@@ -69,15 +66,14 @@ Where the map is thin, so is the city: the best ones are those that OpenStreetMa
 
 ## Commands
 
-| Command            | What it does                                                                                          |
-| ------------------ | ----------------------------------------------------------------------------------------------------- |
-| `npm run dev`      | Starts the site and updates it while you edit                                                         |
-| `npm run dev:room` | Starts the room for playing with others, beside `npm run dev`                                         |
-| `npm run city`     | Builds the data of a city                                                                             |
-| `npm run build`    | Builds the site into `dist/`: plain files for any web server. `VITE_CITY=NAME` chooses the first city |
-| `npm run preview`  | Shows the built site                                                                                  |
-| `npm test`         | Tests trips, exits, search and texts. `CITY=NAME` in front for another city                           |
-| `npm run check`    | Formatting, lint, tests and build: run it before you commit                                           |
+| Command           | What it does                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `npm run dev`     | Starts the site and updates it while you edit                                                         |
+| `npm run city`    | Builds the data of a city                                                                             |
+| `npm run build`   | Builds the site into `dist/`: plain files for any web server. `VITE_CITY=NAME` chooses the first city |
+| `npm run preview` | Shows the built site                                                                                  |
+| `npm test`        | Tests trips, exits, search and texts. `CITY=NAME` in front for another city                           |
+| `npm run check`   | Formatting, lint, tests and build: run it before you commit                                           |
 
 ## Structure
 

@@ -119,7 +119,7 @@ export const playIntro = async () => {
     intro.isWaiting = true;
     document.body.classList.add('waiting');
     box.classList.add('behind');
-    watch = setInterval(() => state.view != 'home' && end(), 100);
+    watch = setInterval(() => state.view != 'explore' && end(), 100);
   };
   const skip = () => (intro.isOpen ? end() : wait());
   const tooLong = setTimeout(() => !intro.isOpen && wait(), LATEST_END - performance.now()),

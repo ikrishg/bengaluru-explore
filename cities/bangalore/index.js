@@ -1,14 +1,16 @@
 import '@fontsource-variable/anek-kannada';
 import measures from './city.json';
+import { NEIGHBOURHOODS } from './discover.js';
 import { LOOK } from './look.js';
 import { METRO } from './metro.js';
 import { SIGHTS } from './sights.js';
+import { SPAWNS } from './spawns.js';
 
 /** Everything that is only so in Bangalore: see cities/README.md */
 export default {
   ...measures,
-  title: 'Bengaluru metro in 3D',
-  titleInScript: 'ಬೆಂಗಳೂರು ಮೆಟ್ರೊ',
+  title: 'Bengaluru explore',
+  titleInScript: 'ಬೆಂಗಳೂರು',
   languages: [
     ['en', 'English', 'A'],
     ['kn', 'ಕನ್ನಡ', 'ಕ'],
@@ -47,6 +49,8 @@ export default {
   },
   hasAirport: true,
   sights: SIGHTS,
+  spawns: SPAWNS,
+  neighbourhoods: NEIGHBOURHOODS,
   credits: [
     'Timetable: BMRCL data through [Vonter/bmrcl-gtfs](https://github.com/Vonter/bmrcl-gtfs).',
     'Exits: OpenStreetMap, [Bengawalk](https://github.com/Vonter/bmrcl-station-app) by Diagram Chasing (MIT),',

@@ -1,7 +1,7 @@
 {
-  "name": "Bengaluru metro in 3D",
+  "name": "Bengaluru explore",
   "short_name": "Metro 3D",
-  "description": "Plan a trip on Bengaluru's metro, from door to door and with the right exit.",
+  "description": "Walk a 3D Bengaluru, ride the metro and plan a trip.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

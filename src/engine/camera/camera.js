@@ -470,7 +470,7 @@ export function makeCamera(world) {
     setLens(clamp(camera.position.y * 0.05, 0.25, 4), 60000, free.update(dt));
     return false;
   };
-  /** mode: 'fly', 'walk', 'drive', 'bus' or 'rickshaw', or null for the map. place: { x, z, direction }. Returns whether it works here */
+  /** mode: 'walk', 'drive', 'bus' or 'rickshaw', or null for the map. place: see free.js. Returns whether it works here */
   const goFree = (mode, place) => {
     tour.stop();
     if (!mode) {

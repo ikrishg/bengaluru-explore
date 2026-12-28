@@ -2,7 +2,8 @@ import { network, scene, state, stations } from '../state.js';
 import { t } from '../i18n/index.js';
 import { $, esc, morph, isPhone, isSmall, reducedMotion } from './base.js';
 import { icons } from './icons.js';
-import { compactHomeHtml, homeHtml, isCompactHome } from './home.js';
+import { compactHomeHtml, exploreHtml, homeHtml, isCompactHome } from './home.js';
+import { discoverHtml } from './discover.js';
 import { currentTrip, endName, routeLegs } from './trip.js';
 import { actionsHtml, summaryHtml, tripHtml } from './trip-page.js';
 import { boardHtml, stationListHtml, trainHtml } from './stations.js';
@@ -15,14 +16,18 @@ import { drawFlatMap, drawFlatRoute, flatMap } from './flat-map.js';
 
 // tab: the section a view belongs to. level: how far the panel opens for it on a phone
 const VIEWS = {
+  explore: { tab: 'explore', level: 'mid', html: () => exploreHtml() },
+  discover: { tab: 'discover', level: 'mid', html: () => discoverHtml() },
+  street: { tab: 'explore', level: 'mid', html: () => boardHtml(true) }, // a station entered from the street
+  aboard: { tab: 'explore', html: () => '' }, // on a train that was boarded there
   home: { tab: 'trip', html: () => homeHtml() },
   trip: { tab: 'trip', html: () => tripHtml() },
   ride: { tab: 'trip', html: () => '' },
   stations: { tab: 'stations', level: 'mid', html: () => stationListHtml() },
   station: { tab: 'stations', level: 'mid', html: () => boardHtml() },
   train: { html: () => trainHtml() },
-  future: { tab: 'future', level: 'mid', html: () => futureListHtml() },
-  line: { tab: 'future', level: 'mid', html: () => futureLineHtml() },
+  future: { tab: 'stations', level: 'mid', html: () => futureListHtml() },
+  line: { tab: 'stations', level: 'mid', html: () => futureLineHtml() },
 };
 export const openLevel = (view) => {
   const { result } = state;
@@ -100,8 +105,9 @@ const updateScene = (view, sameTrip) => {
   scene.showPlan(view == 'future' || view == 'line', view == 'line' ? state.futureIndex : null);
   scene.releaseOnDrag = view == 'home';
   scene.isFilming = view == 'home' && !reducedMotion;
-  if (view == 'ride') return;
-  scene.cutaway = view == 'station' && exitKey === null && scene.isUnderground(stationIndex);
+  if (view == 'ride' || view == 'aboard') return;
+  const isBoard = view == 'station' || view == 'street';
+  scene.cutaway = isBoard && exitKey === null && scene.isUnderground(stationIndex);
   if (view == 'trip') {
     if (sameTrip) {
       scene.setRoute(routeLegs(currentTrip()));
@@ -110,8 +116,8 @@ const updateScene = (view, sameTrip) => {
     return lookTrip(sameTrip ? 900 : undefined);
   }
   clearTrip();
-  scene.setTags(view == 'station' ? exitTags(stationIndex) : null);
-  scene.setMarked(view == 'station' ? [stationIndex] : []);
+  scene.setTags(isBoard ? exitTags(stationIndex) : null);
+  scene.setMarked(isBoard ? [stationIndex] : []);
   if (view == 'stations') lookLine();
 };
 
@@ -125,7 +131,7 @@ export function showView(view, change) {
   if (view != 'home') state.message = null;
   if (isNew) state.editing = false;
 
-  $('panel').hidden = view == 'ride';
+  $('panel').hidden = view == 'ride' || view == 'aboard';
   $('panel').dataset.view = view;
   $('panel').classList.toggle('typing', isTyping);
   showTabs();

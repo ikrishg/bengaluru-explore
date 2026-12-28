@@ -1,7 +1,7 @@
 import { CITY } from '../core/city.js';
 import { planner, scene, state, stations, DAY } from '../state.js';
 import { t } from '../i18n/index.js';
-import { $, isPhone, morph, pause, reducedMotion } from './base.js';
+import { $, morph } from './base.js';
 import { clock, dayName } from './format.js';
 import { currentTrip, findTrip, tripEnds } from './trip.js';
 import { cityTime, lightTick, syncClock } from './when.js';
@@ -55,104 +55,33 @@ const refreshSummary = () => {
 /** Once a second */
 export const tick = () => {
   ticks++;
-  const now = state.ride && scene ? { day: scene.clock.day, t: scene.clock.t } : cityTime();
+  const onTrain = state.ride || state.aboard,
+    now = onTrain && scene ? { day: scene.clock.day, t: scene.clock.t } : cityTime();
   showClock(now);
   if (scene) {
     lightTick();
     // timers rest in a background tab: catch up
-    if (state.when && !state.ride && (scene.clock.day != now.day || Math.abs(scene.clock.t - now.t) > 4)) syncClock();
+    if (state.when && !onTrain && (scene.clock.day != now.day || Math.abs(scene.clock.t - now.t) > 4)) syncClock();
     showDark();
     if (state.view == 'train') refreshTrain();
-    if (state.view == 'home' && scene.following && !state.activeField) {
-      const { isUnderground, hasEnded } = scene.trainInfo(scene.following);
-      if (isUnderground || hasEnded) followAnyTrain(true);
-    }
   } else drawFlatTrains(now);
-  if (state.view == 'station' && ticks % 10 == 0) showView('station');
+  if ((state.view == 'station' || state.view == 'street') && ticks % 10 == 0) showView(state.view);
   if (state.view == 'trip' && !state.activeField && state.result && ticks % 5 == 0) refreshSummary();
 };
 
-const HIGH = 7, // metres above the ground: on a viaduct
-  // where the view goes when there is no train to see: MG Road, in Bangalore
-  START = CITY.start ?? { x: 1476, z: 22, d: 700, p: 0.3, a: 1.1 },
-  MIDDLE = CITY.start ?? { x: 3200, z: 100 },
-  CLEAR_OF_ROOF = 20, // seconds after a station
-  BESIDE = { distances: [48, 60], tilts: [0.13, 0.2, 0.3, 0.45], seconds: [0, 1] }, // close to the train
+// where the view goes at the start: MG Road, in Bangalore
+const START = CITY.start ?? { x: 1476, z: 22, d: 700, p: 0.3, a: 1.1 },
   SHORTEST_SWING = 1600, // milliseconds
   LONGEST_SWING = 3800;
-let flightId = 0;
-// in the open, between two stations and near the middle of the city
-const trainToWatch = (notThis) => {
-  const { day, t: time } = cityTime();
-  const [target] = planner
-    .running(day, time)
-    .map((train) => ({ train, position: scene.positionOf(train), info: scene.trainInfo(train) }))
-    .filter(
-      ({ train, position, info }) =>
-        position.y > HIGH && !info.at && info.since > CLEAR_OF_ROOF && info.eta > 28 && train.run != notThis,
-    )
-    .map((found) => ({ ...found, metres: Math.hypot(found.position.x - MIDDLE.x, found.position.z - MIDDLE.z) }))
-    .sort((a, b) => a.metres - b.metres);
-  return target;
-};
-const viewOf = (train) => {
-  const { d, p, a } = scene.bestView(train, {
-    distances: isPhone() ? [200, 250] : [125, 165],
-    seconds: reducedMotion ? [0.1, 4] : [4.5, 9],
-  });
-  return { d, p, a };
-};
-/** While nobody does anything: flies to a train and follows it */
-export const followAnyTrain = (another) => {
-  const target = trainToWatch(another && scene.following?.run),
-    ms = reducedMotion ? 1 : undefined;
-  if (!target) {
-    scene.unfollow();
-    return scene.goTo(START, ms);
-  }
-  const id = ++flightId,
-    started = Date.now(),
-    { touched } = scene,
-    { x, z } = target.position;
-  const fly = () => {
-    const isTyping = state.activeField && scene.following;
-    if (id != flightId || state.view != 'home' || isTyping || scene.touched != touched) return;
-    if (scene.loadCityAround(x, z, 700) && Date.now() - started < 2600) return setTimeout(fly, 120); // its houses are loading
-    const view = viewOf(target.train);
-    scene.unfollow();
-    scene.follow(target.train);
-    scene.goTo(view, ms);
-  };
-  fly();
-};
-/** The houses around the train that startAtTrain will show */
-export const loadFirstHouses = () => {
-  const position = trainToWatch()?.position;
-  if (position) scene.loadCityAround(position.x, position.z, 700);
-  else if (CITY.start) scene.loadCityAround(START.x, START.z, 700);
-};
-/** Puts the view close to a train, at once. Gives the function that swings it out from there, in so many milliseconds */
-export const startAtTrain = async () => {
-  const target = trainToWatch(),
-    started = Date.now();
-  let from = { ...START, d: 1500, p: 0.2, a: START.a - 0.8 },
-    to = START;
-  if (target) {
-    const { x, z } = target.position;
-    while (scene.loadCityAround(x, z, 700) && Date.now() - started < 1200) {
-      scene.buildCity();
-      await pause(0);
-    }
-    to = viewOf(target.train);
-    const { a, p, d } = scene.bestView(target.train, { ...BESIDE, near: { a: Math.sign(to.a) * 0.42, p: 0.13 } });
-    from = { a, p, d };
-    scene.follow(target.train);
-    scene.following.share = 1; // there already
-  }
-  scene.goTo(from, 1);
+
+/** The houses that startAtCity will show */
+export const loadFirstHouses = () => scene.loadCityAround(START.x, START.z, 700);
+/** Puts the view over the start, at once. Gives the function that swings it in from there, in so many milliseconds */
+export const startAtCity = () => {
+  scene.goTo({ ...START, d: 1500, p: 0.2, a: START.a - 0.8 }, 1);
   const { touched } = scene;
   return (ms) => {
-    if (state.view != 'home' || scene.touched != touched) return;
-    scene.goTo(to, Math.max(SHORTEST_SWING, Math.min(ms, LONGEST_SWING)));
+    if (state.view != 'explore' || scene.pose || scene.touched != touched) return;
+    scene.goTo(START, Math.max(SHORTEST_SWING, Math.min(ms, LONGEST_SWING)));
   };
 };
