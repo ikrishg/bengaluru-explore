@@ -1,0 +1,26 @@
+# Formatting, lint, tests of every city, and the build
+name: Check
+
+on:
+  push:
+    branches: [main, qa]
+  pull_request:
+    branches: [qa]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: The other cities
+        run: for city in mumbai hyderabad delhi; do CITY=$city ROUNDS=0.04 npm test; done

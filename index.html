@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bengaluru metro in 3D</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Plan a trip on Bengaluru's metro, from door to door and with the right exit, and watch the trains move through a 3D city."
+    />
+    <meta name="theme-color" content="#dfe6e4" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Metro 3D" />
+    <link rel="stylesheet" href="/src/styles/app.css" />
+  </head>
+  <body>
+    <svg id="flat-map" aria-hidden="true" preserveAspectRatio="xMidYMid meet"></svg>
+    <canvas
+      id="view"
+      data-label="3D map of Bengaluru with metro trains. Drag to move, scroll to zoom, right-drag to turn. Arrow keys, plus, minus, Q and E also work."
+      aria-label="3D map of Bengaluru"
+    ></canvas>
+    <div id="labels" aria-hidden="true"></div>
+
+    <main id="panel" class="card" data-view="home">
+      <button id="grip" aria-label="Show more" aria-expanded="false"></button>
+      <nav id="tabs" data-label="Sections" aria-label="Sections">
+        <button data-tab="trip" aria-current="page"><span data-text="Plan a trip">Plan a trip</span></button>
+        <button data-tab="stations"><span data-text="Stations">Stations</span></button>
+        <button data-tab="future"><span data-text="Future lines">Future lines</span></button>
+      </nav>
+      <section id="quick-start" hidden></section>
+      <section id="form">
+        <h2 id="form-title" data-text="Where to?">Where to?</h2>
+        <button id="cancel" data-action="cancel" data-label="Back"></button>
+        <div class="ends">
+          <div class="field">
+            <label for="from" data-text="From">From</label>
+            <input
+              id="from"
+              role="combobox"
+              aria-controls="page"
+              aria-expanded="false"
+              aria-autocomplete="list"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              data-placeholder="Station or place"
+            />
+            <button class="clear" id="clear-from" data-label="Clear start" hidden></button>
+          </div>
+          <div class="field">
+            <label for="to" data-text="To">To</label>
+            <input
+              id="to"
+              role="combobox"
+              aria-controls="page"
+              aria-expanded="false"
+              aria-autocomplete="list"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              data-placeholder="Station or place"
+            />
+            <button class="clear" id="clear-to" data-label="Clear destination" hidden></button>
+          </div>
+          <button id="swap" data-label="Swap start and destination"></button>
+        </div>
+        <div id="when"></div>
+      </section>
+      <section id="brief" hidden></section>
+      <section id="summary" aria-live="polite" hidden></section>
+      <div id="trip-buttons" class="buttons" hidden></div>
+      <div id="scroller"><section id="page"></section></div>
+    </main>
+
+    <section id="ride" class="card" data-label="Ride along" aria-label="Ride along" hidden></section>
+
+    <div id="top-bar">
+      <button id="back-to-now" class="card pill" data-label="Back to now" hidden><span data-text="Now">Now</span></button>
+      <button
+        id="camera-button"
+        class="card pill"
+        aria-expanded="false"
+        aria-controls="camera-popup"
+        data-label="See the city"
+        aria-label="See the city"
+      >
+        <span data-text="Explore">Explore</span>
+      </button>
+      <button
+        id="time-button"
+        class="card pill"
+        aria-expanded="false"
+        aria-controls="time-popup"
+        data-hint="Time and light in the city"
+      >
+        <span id="clock"></span>
+      </button>
+      <button id="language-button" class="card pill" aria-expanded="false" aria-controls="language-popup" data-label="Language">
+        <b>A</b>
+      </button>
+    </div>
+    <div id="camera-popup" class="card" hidden></div>
+    <div id="time-popup" class="card" hidden></div>
+    <div id="language-popup" class="card" hidden></div>
+
+    <button id="locate" class="card" data-label="Show where I am" aria-pressed="false" hidden></button>
+    <div id="zoom-buttons" class="card" hidden>
+      <button id="zoom-in" data-label="Zoom in"></button>
+      <button id="zoom-out" data-label="Zoom out"></button>
+      <button id="show-all" data-label="Show the whole trip or district"></button>
+    </div>
+    <button id="compass" class="card" data-label="Compass: turn north up" hidden>
+      <i aria-hidden="true">N</i><i aria-hidden="true">E</i><i aria-hidden="true">S</i><i aria-hidden="true">W</i>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 4l3.200 8H8.800z" fill="#e5484d" />
+        <path d="M12 20l3.200-8H8.800z" fill="currentColor" opacity=".45" />
+      </svg>
+    </button>
+    <div id="loading" class="card" role="status"><span data-text="Loading the 3D city…">Loading the 3D city…</span></div>
+    <div id="camera-bar" class="card" role="status" hidden></div>
+    <div id="stick" data-label="Stick to move, drag to look" hidden><i></i></div>
+    <div id="lift" hidden>
+      <button class="card" data-lift="1" data-label="Up"></button>
+      <button class="card" data-lift="-1" data-label="Down"></button>
+    </div>
+    <div id="toast" class="card" role="status"></div>
+    <div id="credits">
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+      <button data-action="about" data-label="About this app">i</button>
+    </div>
+    <dialog id="about" data-label="About this app" aria-label="About this app"><div class="dialog-body"></div></dialog>
+    <script type="module" src="/src/start.js"></script>
+  </body>
+</html>

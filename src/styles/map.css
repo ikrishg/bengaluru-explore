@@ -1,0 +1,540 @@
+/* The map, the names on it and the buttons over it */
+#view,
+#flat-map,
+#labels {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#view {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 0.9s;
+  outline-offset: -4px;
+}
+#view:active {
+  cursor: grabbing;
+}
+.city-ready #view {
+  opacity: 1;
+}
+body:not(.city-ready) #view,
+#flat-trains {
+  pointer-events: none;
+}
+#labels {
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.6s 0.5s;
+}
+.city-ready #labels {
+  opacity: 1;
+}
+#flat-map {
+  left: 416px;
+  width: calc(100% - 430px);
+  overflow: visible;
+  transition: opacity 0.7s;
+}
+.city-ready #flat-map {
+  opacity: 0;
+  pointer-events: none;
+}
+#flat-map [data-station] {
+  cursor: pointer;
+}
+#flat-map .area {
+  fill: #f4f2ec;
+  stroke: #aab4ba;
+  stroke-linejoin: round;
+}
+#flat-map .direction {
+  fill: #4d5762;
+}
+#flat-map text {
+  font:
+    600 13px 'Anek Latin Variable',
+    'Anek Kannada Variable',
+    'Anek Telugu Variable',
+    'Anek Devanagari Variable',
+    sans-serif;
+  fill: #1c2126;
+  paint-order: stroke;
+  stroke: #f4f2ec;
+  stroke-width: 3.5px;
+}
+#labels {
+  --label: #141a24;
+  --label-edge: #fffffff0;
+  --label-area: #4b5363;
+  --label-water: #1f648d;
+  --label-green: #356b2b;
+  --label-sight: #7d4310;
+}
+#labels.night {
+  --label: #fff;
+  --label-edge: #0b1020;
+  --label-area: #c6cedb;
+  --label-water: #9ccdee;
+  --label-green: #b2d9a4;
+  --label-sight: #ffcb94;
+}
+.map-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font:
+    600 13px/17px 'Anek Latin Variable',
+    'Anek Kannada Variable',
+    'Anek Telugu Variable',
+    'Anek Devanagari Variable',
+    sans-serif;
+  color: var(--label);
+  text-shadow:
+    0 0 2px var(--label-edge),
+    0 0 2px var(--label-edge),
+    0 0 3px var(--label-edge),
+    0 0 5px var(--label-edge);
+  will-change: transform;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.map-label,
+.map-sign {
+  animation: appear 0.22s;
+}
+.map-label.station {
+  font-size: 15px;
+}
+.map-label.big {
+  font-weight: 700;
+  font-size: 14.5px;
+  line-height: 20px;
+}
+.map-label.area,
+.map-label.direction {
+  font-size: 12px;
+  color: var(--label-area);
+}
+.map-label.direction {
+  font-weight: 700;
+}
+.map-label.water {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--label-water);
+}
+.map-label.green {
+  font-size: 12px;
+  color: var(--label-green);
+}
+.map-label.sight {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--label-sight);
+}
+/* a route is chosen: other names step back */
+.map-label:is(.area, .water, .green, .sight, .direction) {
+  transition: opacity 0.3s;
+}
+.focused .map-label:is(.area, .water, .green, .sight, .direction) {
+  opacity: 0.35;
+}
+.map-sign {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #15181d;
+  color: #fff;
+  border-radius: 9px;
+  padding: 4px 5px 4px 11px;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 24px;
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 1.5px #ffffffb0,
+    0 3px 12px #0008;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.map-sign::after {
+  content: '';
+  position: absolute;
+  left: calc(50% + var(--shift, 0px)); /* still points at its place when the sign has stepped aside */
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  background: inherit;
+  transform: rotate(45deg);
+  border-radius: 0 0 2px;
+}
+.map-sign.below::after {
+  bottom: auto;
+  top: -5px;
+}
+.map-sign b {
+  min-width: 24px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: #fff;
+  color: #15181d;
+  text-align: center;
+  font-weight: 700;
+}
+.map-sign b svg {
+  display: block;
+  width: 16px;
+  height: 24px;
+  margin: auto;
+}
+.map-sign.plain {
+  padding: 2px 9px;
+  font-size: 14px;
+  background: #fff;
+  color: #15181d;
+}
+.map-sign.floor {
+  padding: 3px 10px 3px 4px;
+  font-size: 14px;
+  background: var(--background);
+  color: var(--ink);
+}
+.map-sign.small {
+  padding: 3px;
+  border-radius: 8px;
+}
+.map-sign.small b {
+  background: none;
+  color: #fff;
+  min-width: 22px;
+  line-height: 20px;
+}
+.map-sign.small b svg {
+  height: 20px;
+}
+.map-sign.chosen {
+  z-index: 1;
+}
+.map-sign.pin {
+  padding: 3px 11px 3px 6px;
+  background: #fff;
+  color: #15181d;
+  box-shadow: 0 3px 12px #0008;
+  cursor: default;
+}
+.map-sign.pin svg {
+  width: 19px;
+  height: 19px;
+  color: #e5484d;
+}
+.map-sign.my-train {
+  padding: 1px 9px;
+  font-size: 13.5px;
+  line-height: 21px;
+  margin: 24px 0 0 0;
+  translate: -50% 0;
+  box-shadow: 0 2px 8px #0006;
+  pointer-events: none;
+}
+.map-sign.my-train::after {
+  bottom: auto;
+  top: -4px;
+}
+.my-position {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.my-position i {
+  position: absolute;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: #2f7df62e;
+  border: 1px solid #2f7df673;
+}
+.my-position::after {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: #2f7df6;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 6px #0007;
+}
+#top-bar {
+  position: fixed;
+  right: 20px;
+  top: 20px;
+  display: flex;
+  gap: 8px;
+}
+.pill {
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: 14px;
+  min-height: 46px;
+}
+#time-button:has(#clock:empty) {
+  visibility: hidden; /* no clock before the timetable is there */
+}
+#clock {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+}
+@media (hover: hover) {
+  .pill:hover,
+  #zoom-buttons button:hover,
+  #locate:hover,
+  #compass:hover {
+    background: var(--soft);
+  }
+}
+#back-to-now {
+  gap: 7px;
+  padding: 10px 14px 10px 12px;
+  font-weight: 600;
+}
+#back-to-now svg.icon {
+  width: 18px;
+  height: 18px;
+}
+#language-button {
+  min-width: 46px;
+  justify-content: center;
+  padding: 10px;
+  font-size: 18px;
+  line-height: 1;
+}
+#time-popup,
+#language-popup {
+  position: fixed;
+  right: 20px;
+  top: 76px;
+  width: 332px;
+  max-height: calc(100% - 92px);
+  overflow-y: auto;
+  padding: 18px;
+  z-index: 2; /* over the buttons at the right */
+}
+#language-popup {
+  width: 190px;
+  padding: 8px;
+}
+#time-popup > * + * {
+  margin-top: 14px;
+}
+#time-popup .choice button {
+  flex: 1 1 auto; /* as wide as its word needs: five of them are tight in Kannada */
+}
+.time-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.time-head b {
+  font-size: 23px;
+}
+.light-note {
+  display: block;
+  margin-top: 8px;
+}
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--button);
+  margin: 6px 0 0;
+  height: 22px;
+}
+#zoom-buttons {
+  position: fixed;
+  right: 20px;
+  bottom: 44px;
+  display: grid;
+  overflow: hidden;
+  border-radius: 14px;
+}
+#zoom-buttons button {
+  width: 46px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+#zoom-buttons button + button {
+  border-top: 1px solid var(--divider);
+}
+#zoom-buttons :focus-visible {
+  outline-offset: -3px;
+}
+#locate {
+  position: fixed;
+  right: 20px;
+  bottom: 188px;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+}
+#locate[aria-pressed='true'] {
+  color: var(--blue);
+}
+#locate.waiting svg {
+  animation: turn 1.2s linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+#compass {
+  position: fixed;
+  right: 13px;
+  bottom: 246px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+}
+#compass i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font:
+    600 12.5px/1 'Anek Latin Variable',
+    sans-serif;
+  color: var(--muted);
+  --bearing: 0deg;
+  --radius: -20px;
+  transform: translate(-50%, -50%) rotate(calc(var(--heading, 0rad) + var(--bearing))) translateY(var(--radius))
+    rotate(calc(-1 * (var(--heading, 0rad) + var(--bearing))));
+}
+#compass i:first-child {
+  color: var(--ink);
+  font-weight: 700;
+}
+#compass i:nth-child(2) {
+  --bearing: 90deg;
+}
+#compass i:nth-child(3) {
+  --bearing: 180deg;
+}
+#compass i:nth-child(4) {
+  --bearing: 270deg;
+}
+#compass svg {
+  position: absolute;
+  inset: 18px;
+  width: 24px;
+  height: 24px;
+  transform: rotate(var(--heading, 0rad));
+}
+#credits {
+  position: fixed;
+  right: 20px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #2a313b;
+  text-shadow:
+    0 0 3px #fff,
+    0 0 6px #fffc;
+}
+.dark #credits {
+  color: #fff;
+  text-shadow:
+    0 0 3px #000,
+    0 0 6px #000a;
+}
+#credits a {
+  color: inherit;
+  text-decoration: none;
+}
+#credits.folded a {
+  display: none;
+}
+#credits button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--background);
+  color: var(--ink);
+  font:
+    italic 700 14px/1 Georgia,
+    serif;
+  text-shadow: none;
+}
+#credits button::after {
+  content: '';
+  position: absolute;
+  inset: -11px -11px -11px -5px; /* easier to hit */
+}
+#loading {
+  position: fixed;
+  left: calc(50% + 205px); /* the middle of what the panel leaves free */
+  bottom: 44px;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 14px;
+  transition: opacity 0.5s;
+}
+#loading.gone,
+.city-ready #loading {
+  opacity: 0;
+  pointer-events: none;
+}
+#toast {
+  position: fixed;
+  left: calc(50% + 205px);
+  bottom: calc(var(--sheet) + 44px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(420px, calc(100vw - 24px));
+  padding: 10px 18px;
+  border-radius: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  z-index: 3;
+}
+#toast.visible {
+  opacity: 1;
+}
+#panel[hidden] ~ #toast {
+  left: 50%;
+}
+@media (max-height: 620px) and (min-width: 761px) {
+  #zoom-buttons {
+    bottom: 36px;
+  }
+  #locate {
+    bottom: 180px;
+  }
+  #compass {
+    bottom: 236px;
+  }
+}
+#labels.no-metro .map-label:is(.station, .big) {
+  display: none !important;
+}
