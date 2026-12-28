@@ -3,7 +3,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig } from 'vite';
 
-const DATA = 'public/data',
+const ROOM = `ws://127.0.0.1:${process.env.ROOM_PORT || 5192}`, // server/room.js, see npm run dev:room
+  DATA = 'public/data',
   FIRST_CITY = process.env.VITE_CITY || 'bangalore',
   PORT = 5190;
 
@@ -75,7 +76,7 @@ const early = () => ({
 
 export default defineConfig({
   base: './',
-  server: { host: '127.0.0.1', port: PORT, strictPort: true },
+  server: { host: '127.0.0.1', port: PORT, strictPort: true, proxy: { '/api/room': { target: ROOM, ws: true } } },
   preview: { host: '127.0.0.1', port: PORT + 1, strictPort: true },
   build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
   plugins: [early(), offline()],

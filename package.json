@@ -10,6 +10,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:room": "node server/room.js",
     "city": "python3 tools/make_city.py",
     "build": "vite build",
     "preview": "vite preview",
@@ -22,7 +23,8 @@
     "@fontsource-variable/anek-devanagari": "^5.3.1",
     "@fontsource-variable/anek-kannada": "^5.3.1",
     "@fontsource-variable/anek-latin": "^5.3.1",
-    "three": "^0.159.0"
+    "three": "^0.159.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
