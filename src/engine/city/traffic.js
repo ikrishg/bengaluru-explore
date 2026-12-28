@@ -504,6 +504,19 @@ export function makeTraffic(world, squares, { parked = [], street: furniture = {
       mesh.instanceColor.needsUpdate = true;
     }
   };
+  const stealableNear = (x, z) => {
+    if (!isComplete) return [];
+    const isClose = (one) => Math.abs(one.x - x) < 20 && Math.abs(one.z - z) < 20,
+      moving = vehicles.filter(({ place: at }) => at && isClose(at)).map((one) => ({ one, at: one.place })),
+      parked = standing
+        .filter((one) => isClose(one) && one.type && !(one.y > 1) && isThere(one))
+        .map((one) => ({ one, at: one }));
+    return [...moving, ...parked].map(({ one, at: { x, z, dirX, dirZ } }) => ({
+      ...{ one, x, z, dirX, dirZ },
+      role: one.type.role,
+      long: one.type.long,
+    }));
+  };
   return {
     draw,
     /** The street nearest to a place: { x, z, dirX, dirZ, halfWidth, away } or null */
@@ -521,18 +534,7 @@ export function makeTraffic(world, squares, { parked = [], street: furniture = {
     signals,
     /** The nearest vehicle that can be taken, moving or standing, or null */
     vehicleNear(x, z, metres) {
-      if (!isComplete) return null;
-      const isClose = (one) => Math.abs(one.x - x) < 20 && Math.abs(one.z - z) < 20,
-        moving = vehicles.filter(({ place: at }) => at && isClose(at)).map((one) => ({ one, at: one.place })),
-        parked = standing
-          .filter((one) => isClose(one) && one.type && !(one.y > 1) && isThere(one))
-          .map((one) => ({ one, at: one }));
-      const candidates = [...moving, ...parked].map(({ one, at: { x, z, dirX, dirZ } }) => ({
-        ...{ one, x, z, dirX, dirZ },
-        role: one.type.role,
-        long: one.type.long,
-      }));
-      return nearestVehicle(candidates, x, z, metres)?.one ?? null;
+      return nearestVehicle(stealableNear(x, z), x, z, metres)?.one ?? null;
     },
     /** Takes one that vehicleNear gave: it is out of the traffic. Returns the one to drive, or null */
     take(vehicle) {
@@ -543,6 +545,22 @@ export function makeTraffic(world, squares, { parked = [], street: furniture = {
     /** Parks a driven one where it is */
     leave(guest) {
       if (guests.delete(guest)) parkAt(guest, standing);
+    },
+    /** Another player took this one: drop the local copy. True when one was found */
+    claimNear(role, x, z, metres) {
+      const found = nearestVehicle(
+        stealableNear(x, z).filter((one) => one.role == role),
+        x,
+        z,
+        metres,
+      );
+      return Boolean(found && takeFrom(found.one, vehicles, standing));
+    },
+    /** A vehicle another player left: it stands here, and can be taken */
+    parkRemote({ role, x, z, dirX, dirZ }) {
+      const guest = { role, x, z, dirX, dirZ };
+      if (isComplete) dress(guest);
+      parkAt(guest, standing);
     },
     /** Where the player walks, { x, z }, or null. Vehicles within reach stop for them */
     yieldTo(place) {
