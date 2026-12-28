@@ -26,6 +26,9 @@ export default {
     'Bengaluru explore': 'ಬೆಂಗಳೂರು ಸುತ್ತಾಟ',
     // the camera
     'See the city': 'ನಗರ ನೋಡಿ',
+    'Play alone': 'ಒಬ್ಬರೇ ಆಡಿ',
+    'Play with others': 'ಇತರರೊಂದಿಗೆ ಆಡಿ',
+    'The room is full: you are playing alone': 'ಕೊಠಡಿ ತುಂಬಿದೆ: ನೀವು ಒಬ್ಬರೇ ಆಡುತ್ತಿದ್ದೀರಿ',
     Explore: 'ಸುತ್ತಾಡಿ',
     Walk: 'ನಡಿಗೆ',
     'On the street, as you would': 'ರಸ್ತೆಯಲ್ಲಿ, ನಿಜವಾಗಿ ನಡೆದಂತೆ',

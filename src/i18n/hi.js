@@ -26,6 +26,9 @@ export default {
     'Bengaluru explore': 'बेंगलुरु की सैर',
     // the camera
     'See the city': 'शहर देखें',
+    'Play alone': 'अकेले खेलें',
+    'Play with others': 'दूसरों के साथ खेलें',
+    'The room is full: you are playing alone': 'रूम भर गया है: आप अकेले खेल रहे हैं',
     Explore: 'घूमें',
     Walk: 'पैदल चलें',
     'On the street, as you would': 'सड़क पर, जैसे असल में',
