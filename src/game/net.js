@@ -1,7 +1,7 @@
 /*
  * Playing with others: sends where the player is, and draws the others as people or as the vehicle they drive.
  * setNetMode('others') joins the city room (server/room.js), setNetMode('alone') leaves it. Without a room the player goes on alone,
- * and the connection is tried again. Not yet shared: a vehicle that somebody took is still there in everybody else's own traffic.
+ * and the connection is tried again. A vehicle somebody took is claimed out of local traffic, then parked again when they get out.
  */
 import { scene } from '../state.js';
 
@@ -10,9 +10,10 @@ const SEND_EVERY = 100, // milliseconds
   FULL = 4000, // close code, as in server/room.js
   SOFTLY = 10, // how fast the others catch up with what was last heard of them, a second
   JUMP = 30, // metres: further than this they are put there at once
+  CLAIM = 16, // metres: how far a taken vehicle may have moved in the local streets
   AWAY = { x: 0, z: 0, heading: 0, mode: 'map', vehicle: null }; // while the player is not in the streets
 
-const others = new Map(); // id -> { pose, body: what draws it, from scene.addGuest, or null }
+const others = new Map(); // id -> { pose, body, tried, held, lastDrive }
 let chosen = 'alone',
   socket = null,
   ownId = null,
@@ -34,9 +35,33 @@ const hide = (other) => {
   other.body?.remove();
   other.body = null;
 };
+const parkHeld = (other) => {
+  if (!other.held || !other.lastDrive) return;
+  const { role, x, z, heading } = other.lastDrive;
+  scene?.traffic?.parkRemote({ role, x, z, dirX: Math.sin(heading), dirZ: -Math.cos(heading) });
+  other.held = false;
+};
+const forget = (other) => {
+  parkHeld(other);
+  hide(other);
+};
 const forgetOthers = () => {
-  others.forEach(hide);
+  others.forEach(forget);
   others.clear();
+};
+/** Takes the local copy of a vehicle another player is driving, and parks it again when they get out */
+const shareVehicle = (other, pose) => {
+  if (pose.mode == 'drive' && pose.vehicle) {
+    other.lastDrive = { role: pose.vehicle, x: pose.x, z: pose.z, heading: pose.heading };
+    if (!other.tried && scene?.traffic) {
+      other.tried = true;
+      other.held = scene.traffic.claimNear(pose.vehicle, pose.x, pose.z, CLAIM);
+    }
+    return;
+  }
+  parkHeld(other);
+  other.tried = false;
+  other.lastDrive = null;
 };
 /** Moves the others on by dt seconds. The page calls this with every picture */
 export const drawOthers = (dt) => {
@@ -44,6 +69,7 @@ export const drawOthers = (dt) => {
   const share = 1 - Math.exp(-SOFTLY * dt);
   for (const other of others.values()) {
     const { x, z, heading, mode, vehicle } = other.pose;
+    shareVehicle(other, other.pose);
     if (mode == 'map') {
       hide(other);
       continue;
@@ -80,11 +106,11 @@ const receive = ({ type, id, players }) => {
     here.add(pose.id);
     const other = others.get(pose.id);
     if (other) other.pose = pose;
-    else others.set(pose.id, { pose, body: null });
+    else others.set(pose.id, { pose, body: null, tried: false, held: false, lastDrive: null });
   }
   for (const [key, other] of others)
     if (!here.has(key)) {
-      hide(other);
+      forget(other);
       others.delete(key);
     }
 };

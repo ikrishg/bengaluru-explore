@@ -48,12 +48,21 @@ const pose = (more) => ({ name: 'Asha', x: 10, z: 20, heading: 0, mode: 'walk', 
 test('the game sends its pose, and draws the others as people or as what they drive', async (t) => {
   const { url, join } = await openRoom(t),
     drawn = new Set();
+  const claimed = [],
+    parked = [];
   setScene({
     pose: { x: 1, z: 2, heading: 0.5, mode: 'walk', vehicle: null },
     addGuest: (role) => {
       const guest = { role };
       drawn.add(guest);
       return { guest, remove: () => drawn.delete(guest) };
+    },
+    traffic: {
+      claimNear: (role, x, z) => {
+        claimed.push({ role, x, z });
+        return true;
+      },
+      parkRemote: (guest) => parked.push(guest),
     },
   });
   const other = await join();
@@ -72,11 +81,14 @@ test('the game sends its pose, and draws the others as people or as what they dr
     [...drawn].map(({ role }) => role),
     ['bus'],
   );
+  assert.deepEqual(claimed, [{ role: 'bus', x: 10, z: 20 }]);
 
   other.send(pose({ mode: 'map' }));
   await until(() => otherPlayers()[0].mode == 'map');
   drawOthers(0.1);
   assert.equal(drawn.size, 0);
+  assert.equal(parked.length, 1);
+  assert.equal(parked[0].role, 'bus');
 
   other.send(pose());
   await until(() => otherPlayers()[0].mode == 'walk');

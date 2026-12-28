@@ -2,6 +2,7 @@
 import { CITY } from '../core/city.js';
 import { nextRun, nextStop, stationNear } from '../game/board.js';
 import { spawnOrder } from '../game/spawn.js';
+import { otherPlayers } from '../game/net.js';
 import { REACH } from '../game/steal.js';
 import { stationName, t } from '../i18n/index.js';
 import { planner, scene, state, stations, DAY } from '../state.js';
@@ -84,9 +85,17 @@ export const startAt = async (choice) => {
   showSpawn(t('No street found. Check your connection and try again.'));
 };
 
+const heldByOther = (vehicle) => {
+  const at = vehicle.place ?? vehicle;
+  return otherPlayers().some(({ mode, x, z }) => mode == 'drive' && Math.hypot(at.x - x, at.z - z) < REACH + 1);
+};
+const nearbyVehicle = (x, z) => {
+  const vehicle = scene.traffic.vehicleNear(x, z, REACH);
+  return vehicle && !heldByOther(vehicle) ? vehicle : null;
+};
 const take = () => {
   const { x, z } = scene.pose,
-    vehicle = scene.traffic.vehicleNear(x, z, REACH),
+    vehicle = nearbyVehicle(x, z),
     guest = vehicle && scene.traffic.take(vehicle);
   if (!guest) return;
   state.vehicle = guest;
@@ -185,7 +194,7 @@ const promptsHtml = (pose) => {
   if (state.aboard) return trainPrompt();
   if (!pose) return '';
   if (pose.mode == 'drive') return button('out', 'E', t('Get out'));
-  const vehicle = scene.traffic.vehicleNear(pose.x, pose.z, REACH),
+  const vehicle = nearbyVehicle(pose.x, pose.z),
     station = stationNear(stations, pose.x, pose.z),
     kind = vehicle && (vehicle.type.kind ?? vehicle.type.role);
   return (
