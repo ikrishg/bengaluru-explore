@@ -39,6 +39,7 @@ import { getLevel, layout, makeSheet, raise, setLevel } from './ui/sheet.js';
 import { whereAmI } from './ui/locate.js';
 import { makeCameraControls, pickCamera, setCamera, showCameraPopup, switchMetro, startTour } from './ui/camera.js';
 import { changeLanguage, showLanguages } from './ui/language.js';
+import { pickNetMode } from './ui/net-mode.js';
 import { tick } from './ui/live.js';
 import { board, enterGame, getOff, leaveTrain, makePlay, play, startAt } from './ui/play.js';
 import { hideSpawn, showSpawn } from './ui/spawn.js';
@@ -158,6 +159,7 @@ const BUTTONS = {
   spawn: startAt,
   play,
   board,
+  net: pickNetMode,
   sight: (index) => startTour(+index),
 };
 const onClick = ({ target }) => {

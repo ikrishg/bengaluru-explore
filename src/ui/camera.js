@@ -4,6 +4,7 @@ import { t, lang } from '../i18n/index.js';
 import { $, esc, morph } from './base.js';
 import { icons } from './icons.js';
 import { layout } from './sheet.js';
+import { netChoiceHtml } from './net-mode.js';
 
 // the ways to see the city besides the map
 const WAYS = {
@@ -51,6 +52,7 @@ const popupHtml = () => {
   });
   return (
     (cities.length > 1 ? `<small>${t('Cities')}</small><div class="chips cities">${cities.join('')}</div>` : '') +
+    netChoiceHtml() +
     `<small>${t('See the city')}</small><div class="ways">${ways.join('')}</div>` +
     (places.length
       ? `<small>${t('Landmarks')}</small>` +
